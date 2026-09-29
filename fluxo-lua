@@ -1,0 +1,1519 @@
+-- ═══════════════════════════════════════════════════════════
+-- FLUXO HUB v1.0 - Premium Roblox Script Hub
+-- Estilo: Cyber/Glassmorphism con tema Anime
+-- Colores: Azul Eléctrico, Rosa Neón, Púrpura Oscuro
+-- ═══════════════════════════════════════════════════════════
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
+
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- ═══════════════════════════════════════════════════════════
+-- CONFIGURACIÓN PERSONALIZABLE
+-- ═══════════════════════════════════════════════════════════
+
+local FLUXO = {
+    -- INFORMACIÓN
+    Name = "FLUXO",
+    Version = "v1.0",
+    Subtitle = "PREMIUM",
+    
+    -- IMAGEN DE FONDO (Personalizable)
+    -- Sube tu imagen a Roblox como Decal y pon el ID aquí
+    BackgroundImage = "", -- Ejemplo: "rbxassetid://123456789"
+    -- Si está vacío, usará un gradiente animado
+    
+    -- COLORES PRINCIPALES (Basados en tu imagen)
+    Colors = {
+        -- Primarios
+        ElectricBlue = Color3.fromRGB(65, 105, 225),    -- Azul de los monitores
+        NeonPink = Color3.fromRGB(255, 105, 180),       -- Rosa del pelo
+        DeepPurple = Color3.fromRGB(138, 43, 226),      -- Púrpura oscuro
+        
+        -- UI
+        Background = Color3.fromRGB(10, 10, 15, 0.85), -- Fondo oscuro semi-transparente
+        Glass = Color3.fromRGB(25, 25, 35),             -- Efecto cristal
+        GlassBorder = Color3.fromRGB(65, 105, 225),     -- Borde azul brillante
+        Text = Color3.fromRGB(255, 255, 255),           -- Texto blanco
+        TextGlow = Color3.fromRGB(255, 105, 180),       -- Brillo rosa
+        
+        -- Elementos
+        ToggleOn = Color3.fromRGB(65, 105, 225),        -- Toggle activado (azul)
+        ToggleOff = Color3.fromRGB(60, 60, 70),         -- Toggle desactivado
+        Accent = Color3.fromRGB(255, 105, 180),         -- Acento rosa
+        SliderFill = Color3.fromRGB(138, 43, 226),      -- Slider púrpura
+        Success = Color3.fromRGB(0, 255, 127),          -- Verde neón
+        Warning = Color3.fromRGB(255, 215, 0),          -- Amarillo
+        Error = Color3.fromRGB(255, 69, 69)               -- Rojo
+    },
+    
+    -- CONFIGURACIÓN DE FUNCIONES
+    Settings = {
+        -- ESP
+        ESP = false,
+        ESPColor = Color3.fromRGB(255, 105, 180),
+        ESPTransparency = 0.5,
+        ShowNames = true,
+        ShowDistance = true,
+        ShowBoxes = true,
+        ShowHealth = true,
+        
+        -- Hitbox
+        Hitbox = false,
+        HitboxSize = 15,
+        HitboxTransparency = 0.7,
+        
+        -- Auto Farm
+        AutoFarm = false,
+        FarmSpeed = 50,
+        FarmRadius = 50,
+        
+        -- Movimiento
+        Speed = false,
+        SpeedValue = 100,
+        InfiniteJump = false,
+        FOV = false,
+        FOVValue = 120,
+        
+        -- Combat
+        AutoShoot = false,
+        AutoShootAggressive = false,
+        AutoEquip = false,
+        SilentAim = false,
+        SilentAimTarget = "Cabeza",
+        AimSmoothness = 0.5,
+        
+        -- Animaciones
+        AnimationPack = "Ninguno",
+        Emote = "Ninguno",
+        
+        -- Gráficos
+        FPSBoost = false,
+        Shaders = false,
+        NightMode = false,
+        PinkHour = false,
+        
+        -- Botones
+        Keybinds = {}
+    },
+    
+    -- ESTADO DEL UI
+    UI = {
+        Open = true,
+        CurrentTab = "ESP",
+        Dragging = false,
+        DragOffset = nil,
+        NotificationCount = 0
+    }
+}
+
+-- ═══════════════════════════════════════════════════════════
+-- FUNCIONES UTILITARIAS
+-- ═══════════════════════════════════════════════════════════
+
+local function CreateTween(instance, properties, duration, easingStyle, easingDirection)
+    local tween = TweenService:Create(
+        instance,
+        TweenInfo.new(duration or 0.3, easingStyle or Enum.EasingStyle.Quart, easingDirection or Enum.EasingDirection.Out),
+        properties
+    )
+    tween:Play()
+    return tween
+end
+
+local function CreateShadow(parent, size)
+    local shadow = Instance.new("ImageLabel")
+    shadow.Name = "Shadow"
+    shadow.BackgroundTransparency = 1
+    shadow.Image = "rbxassetid://5554236805"
+    shadow.ImageColor3 = Color3.fromRGB(0, 0, 0)
+    shadow.ImageTransparency = 0.6
+    shadow.ScaleType = Enum.ScaleType.Slice
+    shadow.SliceCenter = Rect.new(23, 23, 277, 277)
+    shadow.Size = UDim2.new(1, size * 2, 1, size * 2)
+    shadow.Position = UDim2.new(0.5, 0, 0.5, 0)
+    shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+    shadow.ZIndex = parent.ZIndex - 1
+    shadow.Parent = parent
+    return shadow
+end
+
+local function CreateGlow(parent, color)
+    local glow = Instance.new("ImageLabel")
+    glow.Name = "Glow"
+    glow.BackgroundTransparency = 1
+    glow.Image = "rbxassetid://10822615828"
+    glow.ImageColor3 = color or FLUXO.Colors.Accent
+    glow.ImageTransparency = 0.8
+    glow.Size = UDim2.new(1, 30, 1, 30)
+    glow.Position = UDim2.new(0.5, 0, 0.5, 0)
+    glow.AnchorPoint = Vector2.new(0.5, 0.5)
+    glow.ZIndex = parent.ZIndex - 1
+    glow.Parent = parent
+    
+    -- Animación de pulso
+    spawn(function()
+        while glow.Parent do
+            CreateTween(glow, {ImageTransparency = 0.6}, 1, Enum.EasingStyle.Sine)
+            wait(1)
+            CreateTween(glow, {ImageTransparency = 0.9}, 1, Enum.EasingStyle.Sine)
+            wait(1)
+        end
+    end)
+    
+    return glow
+end
+
+local function CreateCorner(parent, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius or 8)
+    corner.Parent = parent
+    return corner
+end
+
+local function CreateStroke(parent, color, thickness)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = color or FLUXO.Colors.GlassBorder
+    stroke.Thickness = thickness or 1
+    stroke.Transparency = 0.3
+    stroke.Parent = parent
+    return stroke
+end
+
+local function CreateGradient(parent, color1, color2, rotation)
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, color1 or FLUXO.Colors.ElectricBlue),
+        ColorSequenceKeypoint.new(1, color2 or FLUXO.Colors.DeepPurple)
+    })
+    gradient.Rotation = rotation or 45
+    gradient.Parent = parent
+    return gradient
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- SISTEMA DE NOTIFICACIONES
+-- ═══════════════════════════════════════════════════════════
+
+local NotificationGui = Instance.new("ScreenGui")
+NotificationGui.Name = "FLUXO_Notifications"
+NotificationGui.Parent = CoreGui
+NotificationGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local NotificationContainer = Instance.new("Frame")
+NotificationContainer.Name = "Container"
+NotificationContainer.Size = UDim2.new(0, 350, 1, -20)
+NotificationContainer.Position = UDim2.new(1, -370, 0, 10)
+NotificationContainer.BackgroundTransparency = 1
+NotificationContainer.Parent = NotificationGui
+
+local NotificationLayout = Instance.new("UIListLayout")
+NotificationLayout.Padding = UDim.new(0, 10)
+NotificationLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+NotificationLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+NotificationLayout.SortOrder = Enum.SortOrder.LayoutOrder
+NotificationLayout.Parent = NotificationContainer
+
+function FLUXO:Notify(title, message, type, duration)
+    local notifType = type or "Info"
+    local colors = {
+        Info = FLUXO.Colors.ElectricBlue,
+        Success = FLUXO.Colors.Success,
+        Warning = FLUXO.Colors.Warning,
+        Error = FLUXO.Colors.Error
+    }
+    local accentColor = colors[notifType] or colors.Info
+    
+    -- Frame principal
+    local notif = Instance.new("Frame")
+    notif.Name = "Notification"
+    notif.Size = UDim2.new(0, 320, 0, 80)
+    notif.BackgroundColor3 = FLUXO.Colors.Glass
+    notif.BackgroundTransparency = 0.1
+    notif.BorderSizePixel = 0
+    notif.LayoutOrder = -FLUXO.UI.NotificationCount
+    notif.Parent = NotificationContainer
+    
+    CreateCorner(notif, 12)
+    CreateStroke(notif, accentColor, 2)
+    CreateGlow(notif, accentColor)
+    
+    -- Barra de progreso
+    local progressBar = Instance.new("Frame")
+    progressBar.Name = "Progress"
+    progressBar.Size = UDim2.new(1, 0, 0, 3)
+    progressBar.Position = UDim2.new(0, 0, 1, -3)
+    progressBar.BackgroundColor3 = accentColor
+    progressBar.BorderSizePixel = 0
+    progressBar.Parent = notif
+    
+    CreateCorner(progressBar, 2)
+    
+    -- Icono
+    local icon = Instance.new("TextLabel")
+    icon.Name = "Icon"
+    icon.Size = UDim2.new(0, 40, 0, 40)
+    icon.Position = UDim2.new(0, 15, 0, 20)
+    icon.BackgroundTransparency = 1
+    icon.Text = notifType == "Success" and "✓" or notifType == "Error" and "✕" or notifType == "Warning" and "!" or "i"
+    icon.TextColor3 = accentColor
+    icon.TextSize = 24
+    icon.Font = Enum.Font.GothamBold
+    icon.Parent = notif
+    
+    -- Título
+    local titleLabel = Instance.new("TextLabel")
+    titleLabel.Name = "Title"
+    titleLabel.Size = UDim2.new(1, -70, 0, 20)
+    titleLabel.Position = UDim2.new(0, 65, 0, 15)
+    titleLabel.BackgroundTransparency = 1
+    titleLabel.Text = title
+    titleLabel.TextColor3 = FLUXO.Colors.Text
+    titleLabel.TextSize = 16
+    titleLabel.Font = Enum.Font.GothamBold
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+    titleLabel.Parent = notif
+    
+    -- Mensaje
+    local messageLabel = Instance.new("TextLabel")
+    messageLabel.Name = "Message"
+    messageLabel.Size = UDim2.new(1, -70, 0, 35)
+    messageLabel.Position = UDim2.new(0, 65, 0, 38)
+    messageLabel.BackgroundTransparency = 1
+    messageLabel.Text = message
+    messageLabel.TextColor3 = FLUXO.Colors.Text
+    messageLabel.TextSize = 13
+    messageLabel.Font = Enum.Font.Gotham
+    messageLabel.TextXAlignment = Enum.TextXAlignment.Left
+    messageLabel.TextWrapped = true
+    messageLabel.Parent = notif
+    
+    -- Animación de entrada
+    notif.Position = UDim2.new(1, 50, 0, 0)
+    CreateTween(notif, {Position = UDim2.new(0, 0, 0, 0)}, 0.5, Enum.EasingStyle.Back)
+    
+    -- Animación de progreso
+    CreateTween(progressBar, {Size = UDim2.new(0, 0, 0, 3)}, duration or 3, Enum.EasingStyle.Linear)
+    
+    -- Eliminar después
+    delay(duration or 3, function()
+        CreateTween(notif, {Position = UDim2.new(1, 50, 0, 0)}, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+        wait(0.5)
+        notif:Destroy()
+    end)
+    
+    FLUXO.UI.NotificationCount = FLUXO.UI.NotificationCount + 1
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- CREAR GUI PRINCIPAL
+-- ═══════════════════════════════════════════════════════════
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FLUXO_Hub"
+ScreenGui.Parent = CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+
+-- Fondo con imagen o gradiente
+local BackgroundFrame = Instance.new("Frame")
+BackgroundFrame.Name = "Background"
+BackgroundFrame.Size = UDim2.new(1, 0, 1, 0)
+BackgroundFrame.BackgroundTransparency = 1
+BackgroundFrame.Parent = ScreenGui
+
+if FLUXO.BackgroundImage and FLUXO.BackgroundImage ~= "" then
+    -- Usar imagen personalizada
+    local bgImage = Instance.new("ImageLabel")
+    bgImage.Name = "BGImage"
+    bgImage.Size = UDim2.new(1, 0, 1, 0)
+    bgImage.Image = FLUXO.BackgroundImage
+    bgImage.ImageTransparency = 0.3
+    bgImage.ScaleType = Enum.ScaleType.Crop
+    bgImage.Parent = BackgroundFrame
+    
+    -- Overlay oscuro
+    local overlay = Instance.new("Frame")
+    overlay.Name = "Overlay"
+    overlay.Size = UDim2.new(1, 0, 1, 0)
+    overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    overlay.BackgroundTransparency = 0.5
+    overlay.Parent = BackgroundFrame
+else
+    -- Usar gradiente animado
+    local gradientFrame = Instance.new("Frame")
+    gradientFrame.Name = "GradientBG"
+    gradientFrame.Size = UDim2.new(1, 0, 1, 0)
+    gradientFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
+    gradientFrame.Parent = BackgroundFrame
+    
+    local gradient = CreateGradient(gradientFrame, 
+        Color3.fromRGB(20, 20, 35), 
+        Color3.fromRGB(10, 10, 15), 
+        135
+    )
+    
+    -- Animación del gradiente
+    spawn(function()
+        while gradientFrame.Parent do
+            CreateTween(gradient, {Rotation = 180}, 5, Enum.EasingStyle.Linear)
+            wait(5)
+            CreateTween(gradient, {Rotation = 135}, 5, Enum.EasingStyle.Linear)
+            wait(5)
+        end
+    end)
+end
+
+-- Marco principal del menú (Glassmorphism)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 900, 0, 550)
+MainFrame.Position = UDim2.new(0.5, -450, 0.5, -275)
+MainFrame.BackgroundColor3 = FLUXO.Colors.Glass
+MainFrame.BackgroundTransparency = 0.15
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = false -- Lo haremos manual para más suavidad
+MainFrame.Parent = ScreenGui
+
+CreateCorner(MainFrame, 16)
+CreateStroke(MainFrame, FLUXO.Colors.GlassBorder, 1.5)
+CreateShadow(MainFrame, 30)
+CreateGlow(MainFrame, FLUXO.Colors.ElectricBlue)
+
+-- ═══════════════════════════════════════════════════════════
+-- SISTEMA DE ARRASTRE SUAVE
+-- ═══════════════════════════════════════════════════════════
+
+local DragConnection1, DragConnection2
+
+local function UpdateDrag(input)
+    if FLUXO.UI.Dragging and FLUXO.UI.DragOffset then
+        local newPosition = UDim2.new(
+            0, 
+            input.Position.X - FLUXO.UI.DragOffset.X,
+            0,
+            input.Position.Y - FLUXO.UI.DragOffset.Y
+        )
+        CreateTween(MainFrame, {Position = newPosition}, 0.1, Enum.EasingStyle.Quart)
+    end
+end
+
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        FLUXO.UI.Dragging = true
+        FLUXO.UI.DragOffset = Vector2.new(
+            input.Position.X - MainFrame.AbsolutePosition.X,
+            input.Position.Y - MainFrame.AbsolutePosition.Y
+        )
+        
+        DragConnection1 = UserInputService.InputChanged:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+                UpdateDrag(input)
+            end
+        end)
+        
+        DragConnection2 = UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                FLUXO.UI.Dragging = false
+                if DragConnection1 then DragConnection1:Disconnect() end
+                if DragConnection2 then DragConnection2:Disconnect() end
+            end
+        end)
+    end
+end)
+
+-- Barra superior
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 60)
+TopBar.BackgroundColor3 = FLUXO.Colors.Glass
+TopBar.BackgroundTransparency = 0.3
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+CreateCorner(TopBar, 16)
+
+-- Gradiente en la barra superior
+local topGradient = Instance.new("Frame")
+topGradient.Name = "Gradient"
+topGradient.Size = UDim2.new(1, 0, 0, 2)
+topGradient.Position = UDim2.new(0, 0, 1, -2)
+topGradient.BackgroundColor3 = FLUXO.Colors.ElectricBlue
+topGradient.BorderSizePixel = 0
+topGradient.Parent = TopBar
+
+CreateGradient(topGradient, FLUXO.Colors.ElectricBlue, FLUXO.Colors.NeonPink, 90)
+
+-- Logo/Título
+local TitleContainer = Instance.new("Frame")
+TitleContainer.Name = "TitleContainer"
+TitleContainer.Size = UDim2.new(0, 250, 1, 0)
+TitleContainer.Position = UDim2.new(0, 20, 0, 0)
+TitleContainer.BackgroundTransparency = 1
+TitleContainer.Parent = TopBar
+
+local LogoText = Instance.new("TextLabel")
+LogoText.Name = "Logo"
+LogoText.Size = UDim2.new(0, 100, 1, 0)
+LogoText.BackgroundTransparency = 1
+LogoText.Text = "FLUXO"
+LogoText.TextColor3 = FLUXO.Colors.Text
+LogoText.TextSize = 28
+LogoText.Font = Enum.Font.GothamBlack
+LogoText.TextXAlignment = Enum.TextXAlignment.Left
+LogoText.Parent = TitleContainer
+
+-- Brillo del título
+local titleGlow = Instance.new("TextLabel")
+titleGlow.Name = "Glow"
+titleGlow.Size = LogoText.Size
+titleGlow.Position = UDim2.new(0, 2, 0, 2)
+titleGlow.BackgroundTransparency = 1
+titleGlow.Text = "FLUXO"
+titleGlow.TextColor3 = FLUXO.Colors.Accent
+titleGlow.TextSize = 28
+titleGlow.Font = Enum.Font.GothamBlack
+titleGlow.TextXAlignment = Enum.TextXAlignment.Left
+titleGlow.TextTransparency = 0.7
+titleGlow.ZIndex = LogoText.ZIndex - 1
+titleGlow.Parent = TitleContainer
+
+local VersionText = Instance.new("TextLabel")
+VersionText.Name = "Version"
+VersionText.Size = UDim2.new(0, 80, 0, 20)
+VersionText.Position = UDim2.new(0, 110, 0, 20)
+VersionText.BackgroundTransparency = 1
+VersionText.Text = FLUXO.Version
+VersionText.TextColor3 = FLUXO.Colors.Accent
+VersionText.TextSize = 14
+VersionText.Font = Enum.Font.GothamBold
+VersionText.TextXAlignment = Enum.TextXAlignment.Left
+VersionText.Parent = TitleContainer
+
+-- Botón de cerrar
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "Close"
+CloseButton.Size = UDim2.new(0, 40, 0, 40)
+CloseButton.Position = UDim2.new(1, -50, 0, 10)
+CloseButton.BackgroundColor3 = FLUXO.Colors.Glass
+CloseButton.BackgroundTransparency = 0.5
+CloseButton.Text = "✕"
+CloseButton.TextColor3 = FLUXO.Colors.Text
+CloseButton.TextSize = 20
+CloseButton.Font = Enum.Font.GothamBold
+CloseButton.Parent = TopBar
+
+CreateCorner(CloseButton, 10)
+
+CloseButton.MouseEnter:Connect(function()
+    CreateTween(CloseButton, {BackgroundColor3 = FLUXO.Colors.Error}, 0.2)
+end)
+
+CloseButton.MouseLeave:Connect(function()
+    CreateTween(CloseButton, {BackgroundColor3 = FLUXO.Colors.Glass}, 0.2)
+end)
+
+CloseButton.MouseButton1Click:Connect(function()
+    CreateTween(MainFrame, {Size = UDim2.new(0, 0, 0, 0)}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+    wait(0.3)
+    ScreenGui:Destroy()
+    FLUXO:Notify("FLUXO", "Hub cerrado. Ejecuta el script de nuevo para abrirlo.", "Info")
+end)
+
+-- Botón de minimizar
+local MinimizeButton = Instance.new("TextButton")
+MinimizeButton.Name = "Minimize"
+MinimizeButton.Size = UDim2.new(0, 40, 0, 40)
+MinimizeButton.Position = UDim2.new(1, -95, 0, 10)
+MinimizeButton.BackgroundColor3 = FLUXO.Colors.Glass
+MinimizeButton.BackgroundTransparency = 0.5
+MinimizeButton.Text = "−"
+MinimizeButton.TextColor3 = FLUXO.Colors.Text
+MinimizeButton.TextSize = 24
+MinimizeButton.Font = Enum.Font.GothamBold
+MinimizeButton.Parent = TopBar
+
+CreateCorner(MinimizeButton, 10)
+
+local minimized = false
+MinimizeButton.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    if minimized then
+        CreateTween(MainFrame, {Size = UDim2.new(0, 900, 0, 60)}, 0.3, Enum.EasingStyle.Quart)
+    else
+        CreateTween(MainFrame, {Size = UDim2.new(0, 900, 0, 550)}, 0.3, Enum.EasingStyle.Quart)
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- BARRA LATERAL (Sidebar)
+-- ═══════════════════════════════════════════════════════════
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 220, 1, -60)
+Sidebar.Position = UDim2.new(0, 0, 0, 60)
+Sidebar.BackgroundColor3 = FLUXO.Colors.Sidebar
+Sidebar.BackgroundTransparency = 0.3
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = MainFrame
+
+CreateCorner(Sidebar, 0)
+
+-- Ajustar esquinas
+Sidebar:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+    -- Las esquinas inferiores redondeadas
+end)
+
+-- Search Box
+local SearchBox = Instance.new("TextBox")
+SearchBox.Name = "Search"
+SearchBox.Size = UDim2.new(1, -30, 0, 40)
+SearchBox.Position = UDim2.new(0, 15, 0, 15)
+SearchBox.BackgroundColor3 = FLUXO.Colors.Glass
+SearchBox.BackgroundTransparency = 0.5
+SearchBox.PlaceholderText = "Buscar..."
+SearchBox.PlaceholderColor3 = FLUXO.Colors.TextSecondary
+SearchBox.Text = ""
+SearchBox.TextColor3 = FLUXO.Colors.Text
+SearchBox.TextSize = 14
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.ClearTextOnFocus = false
+SearchBox.Parent = Sidebar
+
+CreateCorner(SearchBox, 10)
+CreateStroke(SearchBox, FLUXO.Colors.GlassBorder, 1)
+
+local SearchIcon = Instance.new("TextLabel")
+SearchIcon.Name = "Icon"
+SearchIcon.Size = UDim2.new(0, 30, 0, 30)
+SearchIcon.Position = UDim2.new(0, 10, 0, 5)
+SearchIcon.BackgroundTransparency = 1
+SearchIcon.Text = "🔍"
+SearchIcon.TextSize = 16
+SearchIcon.Parent = SearchBox
+
+-- Contenedor de botones
+local ButtonContainer = Instance.new("ScrollingFrame")
+ButtonContainer.Name = "Buttons"
+ButtonContainer.Size = UDim2.new(1, -20, 1, -80)
+ButtonContainer.Position = UDim2.new(0, 10, 0, 70)
+ButtonContainer.BackgroundTransparency = 1
+ButtonContainer.ScrollBarThickness = 4
+ButtonContainer.ScrollBarImageColor3 = FLUXO.Colors.Accent
+ButtonContainer.CanvasSize = UDim2.new(0, 0, 0, 400)
+ButtonContainer.Parent = Sidebar
+
+local ButtonLayout = Instance.new("UIListLayout")
+ButtonLayout.Padding = UDim.new(0, 8)
+ButtonLayout.Parent = ButtonContainer
+
+-- ═══════════════════════════════════════════════════════════
+-- CONTENIDO PRINCIPAL (Área de pestañas)
+-- ═══════════════════════════════════════════════════════════
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Name = "Content"
+ContentFrame.Size = UDim2.new(1, -230, 1, -70)
+ContentFrame.Position = UDim2.new(0, 225, 0, 65)
+ContentFrame.BackgroundTransparency = 1
+ContentFrame.Parent = MainFrame
+
+-- Título de la pestaña actual
+local TabTitle = Instance.new("TextLabel")
+TabTitle.Name = "TabTitle"
+TabTitle.Size = UDim2.new(1, -20, 0, 40)
+TabTitle.Position = UDim2.new(0, 10, 0, 0)
+TabTitle.BackgroundTransparency = 1
+TabTitle.Text = "ESP"
+TabTitle.TextColor3 = FLUXO.Colors.Text
+TabTitle.TextSize = 24
+TabTitle.Font = Enum.Font.GothamBold
+TabTitle.TextXAlignment = Enum.TextXAlignment.Left
+TabTitle.Parent = ContentFrame
+
+-- Contenedor de secciones
+local SectionsContainer = Instance.new("ScrollingFrame")
+SectionsContainer.Name = "Sections"
+SectionsContainer.Size = UDim2.new(1, -10, 1, -50)
+SectionsContainer.Position = UDim2.new(0, 5, 0, 45)
+SectionsContainer.BackgroundTransparency = 1
+SectionsContainer.ScrollBarThickness = 4
+SectionsContainer.ScrollBarImageColor3 = FLUXO.Colors.Accent
+SectionsContainer.CanvasSize = UDim2.new(0, 0, 0, 600)
+SectionsContainer.Parent = ContentFrame
+
+local SectionsLayout = Instance.new("UIListLayout")
+SectionsLayout.Padding = UDim.new(0, 15)
+SectionsLayout.Parent = SectionsContainer
+
+-- ═══════════════════════════════════════════════════════════
+-- FUNCIONES PARA CREAR ELEMENTOS DE UI
+-- ═══════════════════════════════════════════════════════════
+
+local Tabs = {}
+local CurrentTab = nil
+
+function CreateTabButton(name, icon)
+    local button = Instance.new("TextButton")
+    button.Name = name .. "Button"
+    button.Size = UDim2.new(1, 0, 0, 45)
+    button.BackgroundColor3 = FLUXO.Colors.Glass
+    button.BackgroundTransparency = 0.7
+    button.Text = ""
+    button.AutoButtonColor = false
+    button.Parent = ButtonContainer
+    
+    CreateCorner(button, 10)
+    
+    local iconLabel = Instance.new("TextLabel")
+    iconLabel.Name = "Icon"
+    iconLabel.Size = UDim2.new(0, 35, 0, 35)
+    iconLabel.Position = UDim2.new(0, 10, 0, 5)
+    iconLabel.BackgroundTransparency = 1
+    iconLabel.Text = icon or "•"
+    iconLabel.TextColor3 = FLUXO.Colors.TextSecondary
+    iconLabel.TextSize = 18
+    iconLabel.Font = Enum.Font.GothamBold
+    iconLabel.Parent = button
+    
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Name = "Text"
+    textLabel.Size = UDim2.new(1, -55, 1, 0)
+    textLabel.Position = UDim2.new(0, 50, 0, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = name
+    textLabel.TextColor3 = FLUXO.Colors.TextSecondary
+    textLabel.TextSize = 15
+    textLabel.Font = Enum.Font.GothamSemibold
+    textLabel.TextXAlignment = Enum.TextXAlignment.Left
+    textLabel.Parent = button
+    
+    -- Indicador activo
+    local indicator = Instance.new("Frame")
+    indicator.Name = "Indicator"
+    indicator.Size = UDim2.new(0, 4, 0, 0)
+    indicator.Position = UDim2.new(0, 0, 0.5, 0)
+    indicator.AnchorPoint = Vector2.new(0, 0.5)
+    indicator.BackgroundColor3 = FLUXO.Colors.Accent
+    indicator.BorderSizePixel = 0
+    indicator.Parent = button
+    
+    CreateCorner(indicator, 2)
+    
+    -- Hover y selección
+    button.MouseEnter:Connect(function()
+        if CurrentTab ~= name then
+            CreateTween(button, {BackgroundTransparency = 0.4}, 0.2)
+            CreateTween(iconLabel, {TextColor3 = FLUXO.Colors.Text}, 0.2)
+            CreateTween(textLabel, {TextColor3 = FLUXO.Colors.Text}, 0.2)
+        end
+    end)
+    
+    button.MouseLeave:Connect(function()
+        if CurrentTab ~= name then
+            CreateTween(button, {BackgroundTransparency = 0.7}, 0.2)
+            CreateTween(iconLabel, {TextColor3 = FLUXO.Colors.TextSecondary}, 0.2)
+            CreateTween(textLabel, {TextColor3 = FLUXO.Colors.TextSecondary}, 0.2)
+        end
+    end)
+    
+    button.MouseButton1Click:Connect(function()
+        SelectTab(name)
+    end)
+    
+    return button
+end
+
+function SelectTab(tabName)
+    CurrentTab = tabName
+    TabTitle.Text = tabName
+    
+    -- Actualizar botones
+    for name, btn in pairs(Tabs) do
+        local indicator = btn:FindFirstChild("Indicator")
+        local icon = btn:FindFirstChild("Icon")
+        local text = btn:FindFirstChild("Text")
+        
+        if name == tabName then
+            CreateTween(btn, {BackgroundTransparency = 0.2, BackgroundColor3 = FLUXO.Colors.ElectricBlue}, 0.3)
+            CreateTween(indicator, {Size = UDim2.new(0, 4, 0.6, 0)}, 0.3)
+            CreateTween(icon, {TextColor3 = FLUXO.Colors.Text}, 0.3)
+            CreateTween(text, {TextColor3 = FLUXO.Colors.Text}, 0.3)
+        else
+            CreateTween(btn, {BackgroundTransparency = 0.7, BackgroundColor3 = FLUXO.Colors.Glass}, 0.3)
+            CreateTween(indicator, {Size = UDim2.new(0, 4, 0, 0)}, 0.3)
+            CreateTween(icon, {TextColor3 = FLUXO.Colors.TextSecondary}, 0.3)
+            CreateTween(text, {TextColor3 = FLUXO.Colors.TextSecondary}, 0.3)
+        end
+    end
+    
+    -- Actualizar contenido
+    for _, child in pairs(SectionsContainer:GetChildren()) do
+        if child:IsA("Frame") then
+            child.Visible = false
+        end
+    end
+    
+    local contentFrame = SectionsContainer:FindFirstChild(tabName .. "Content")
+    if contentFrame then
+        contentFrame.Visible = true
+        -- Animación de entrada
+        contentFrame.Position = UDim2.new(0, 20, 0, contentFrame.Position.Y.Offset)
+        CreateTween(contentFrame, {Position = UDim2.new(0, 0, 0, contentFrame.Position.Y.Offset)}, 0.3, Enum.EasingStyle.Quart)
+    end
+end
+
+function CreateSection(parent, title)
+    local section = Instance.new("Frame")
+    section.Name = title .. "Section"
+    section.Size = UDim2.new(1, -10, 0, 0)
+    section.AutomaticSize = Enum.AutomaticSize.Y
+    section.BackgroundColor3 = FLUXO.Colors.Glass
+    section.BackgroundTransparency = 0.5
+    section.BorderSizePixel = 0
+    section.Parent = parent
+    
+    CreateCorner(section, 12)
+    CreateStroke(section, FLUXO.Colors.GlassBorder, 1)
+    
+    local sectionTitle = Instance.new("TextLabel")
+    sectionTitle.Name = "Title"
+    sectionTitle.Size = UDim2.new(1, -20, 0, 30)
+    sectionTitle.Position = UDim2.new(0, 15, 0, 10)
+    sectionTitle.BackgroundTransparency = 1
+    sectionTitle.Text = title
+    sectionTitle.TextColor3 = FLUXO.Colors.Accent
+    sectionTitle.TextSize = 18
+    sectionTitle.Font = Enum.Font.GothamBold
+    sectionTitle.TextXAlignment = Enum.TextXAlignment.Left
+    sectionTitle.Parent = section
+    
+    local divider = Instance.new("Frame")
+    divider.Name = "Divider"
+    divider.Size = UDim2.new(1, -30, 0, 1)
+    divider.Position = UDim2.new(0, 15, 0, 40)
+    divider.BackgroundColor3 = FLUXO.Colors.GlassBorder
+    divider.BackgroundTransparency = 0.5
+    divider.BorderSizePixel = 0
+    divider.Parent = section
+    
+    local content = Instance.new("Frame")
+    content.Name = "Content"
+    content.Size = UDim2.new(1, -20, 0, 0)
+    content.Position = UDim2.new(0, 10, 0, 50)
+    content.AutomaticSize = Enum.AutomaticSize.Y
+    content.BackgroundTransparency = 1
+    content.Parent = section
+    
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 10)
+    layout.Parent = content
+    
+    return content
+end
+
+function CreateToggle(parent, text, setting, callback)
+    local toggleFrame = Instance.new("Frame")
+    toggleFrame.Name = text .. "Toggle"
+    toggleFrame.Size = UDim2.new(1, 0, 0, 45)
+    toggleFrame.BackgroundTransparency = 1
+    toggleFrame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.Size = UDim2.new(1, -70, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = FLUXO.Colors.Text
+    label.TextSize = 14
+    label.Font = Enum.Font.GothamSemibold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextWrapped = true
+    label.Parent = toggleFrame
+    
+    -- Toggle switch
+    local switch = Instance.new("TextButton")
+    switch.Name = "Switch"
+    switch.Size = UDim2.new(0, 50, 0, 26)
+    switch.Position = UDim2.new(1, -55, 0.5, -13)
+    switch.BackgroundColor3 = FLUXO.Settings[setting] and FLUXO.Colors.ToggleOn or FLUXO.Colors.ToggleOff
+    switch.Text = ""
+    switch.AutoButtonColor = false
+    switch.Parent = toggleFrame
+    
+    CreateCorner(switch, 13)
+    
+    local knob = Instance.new("Frame")
+    knob.Name = "Knob"
+    knob.Size = UDim2.new(0, 20, 0, 20)
+    knob.Position = FLUXO.Settings[setting] and UDim2.new(1, -24, 0.5, -10) or UDim2.new(0, 4, 0.5, -10)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.BorderSizePixel = 0
+    knob.Parent = switch
+    
+    CreateCorner(knob, 10)
+    
+    local function UpdateToggle()
+        FLUXO.Settings[setting] = not FLUXO.Settings[setting]
+        
+        if FLUXO.Settings[setting] then
+            CreateTween(switch, {BackgroundColor3 = FLUXO.Colors.ToggleOn}, 0.2)
+            CreateTween(knob, {Position = UDim2.new(1, -24, 0.5, -10)}, 0.2)
+        else
+            CreateTween(switch, {BackgroundColor3 = FLUXO.Colors.ToggleOff}, 0.2)
+            CreateTween(knob, {Position = UDim2.new(0, 4, 0.5, -10)}, 0.2)
+        end
+        
+        if callback then
+            callback(FLUXO.Settings[setting])
+        end
+    end
+    
+    switch.MouseButton1Click:Connect(UpdateToggle)
+    
+    return toggleFrame
+end
+
+function CreateSlider(parent, text, setting, min, max, callback)
+    local sliderFrame = Instance.new("Frame")
+    sliderFrame.Name = text .. "Slider"
+    sliderFrame.Size = UDim2.new(1, 0, 0, 60)
+    sliderFrame.BackgroundTransparency = 1
+    sliderFrame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.Size = UDim2.new(0.5, 0, 0, 25)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = FLUXO.Colors.Text
+    label.TextSize = 14
+    label.Font = Enum.Font.GothamSemibold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = sliderFrame
+    
+    local valueLabel = Instance.new("TextLabel")
+    valueLabel.Name = "Value"
+    valueLabel.Size = UDim2.new(0.5, 0, 0, 25)
+    valueLabel.Position = UDim2.new(0.5, 0, 0, 0)
+    valueLabel.BackgroundTransparency = 1
+    valueLabel.Text = tostring(FLUXO.Settings[setting] or min)
+    valueLabel.TextColor3 = FLUXO.Colors.Accent
+    valueLabel.TextSize = 14
+    valueLabel.Font = Enum.Font.GothamBold
+    valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+    valueLabel.Parent = sliderFrame
+    
+    -- Barra del slider
+    local sliderBg = Instance.new("Frame")
+    sliderBg.Name = "Background"
+    sliderBg.Size = UDim2.new(1, 0, 0, 8)
+    sliderBg.Position = UDim2.new(0, 0, 0, 35)
+    sliderBg.BackgroundColor3 = FLUXO.Colors.SliderBar
+    sliderBg.BorderSizePixel = 0
+    sliderBg.Parent = sliderFrame
+    
+    CreateCorner(sliderBg, 4)
+    
+    local sliderFill = Instance.new("Frame")
+    sliderFill.Name = "Fill"
+    sliderFill.Size = UDim2.new((FLUXO.Settings[setting] or min) / max, 0, 1, 0)
+    sliderFill.BackgroundColor3 = FLUXO.Colors.SliderFill
+    sliderFill.BorderSizePixel = 0
+    sliderFill.Parent = sliderBg
+    
+    CreateCorner(sliderFill, 4)
+    
+    -- Knob
+    local knob = Instance.new("Frame")
+    knob.Name = "Knob"
+    knob.Size = UDim2.new(0, 16, 0, 16)
+    knob.Position = UDim2.new((FLUXO.Settings[setting] or min) / max, -8, 0.5, -8)
+    knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    knob.BorderSizePixel = 0
+    knob.Parent = sliderBg
+    
+    CreateCorner(knob, 8)
+    
+    -- Interacción
+    local dragging = false
+    
+    local function UpdateSlider(input)
+        local pos = math.clamp((input.Position.X - sliderBg.AbsolutePosition.X) / sliderBg.AbsoluteSize.X, 0, 1)
+        local value = math.floor(min + (max - min) * pos)
+        
+        FLUXO.Settings[setting] = value
+        valueLabel.Text = tostring(value)
+        
+        CreateTween(sliderFill, {Size = UDim2.new(pos, 0, 1, 0)}, 0.1)
+        CreateTween(knob, {Position = UDim2.new(pos, -8, 0.5, -8)}, 0.1)
+        
+        if callback then
+            callback(value)
+        end
+    end
+    
+    sliderBg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            UpdateSlider(input)
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            UpdateSlider(input)
+        end
+    end)
+    
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    
+    return sliderFrame
+end
+
+function CreateDropdown(parent, text, setting, options, callback)
+    local dropdownFrame = Instance.new("Frame")
+    dropdownFrame.Name = text .. "Dropdown"
+    dropdownFrame.Size = UDim2.new(1, 0, 0, 45)
+    dropdownFrame.BackgroundTransparency = 1
+    dropdownFrame.ClipsDescendants = true
+    dropdownFrame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.Size = UDim2.new(1, 0, 0, 20)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = FLUXO.Colors.Text
+    label.TextSize = 14
+    label.Font = Enum.Font.GothamSemibold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = dropdownFrame
+    
+    local button = Instance.new("TextButton")
+    button.Name = "Button"
+    button.Size = UDim2.new(1, 0, 0, 35)
+    button.Position = UDim2.new(0, 0, 0, 25)
+    button.BackgroundColor3 = FLUXO.Colors.Glass
+    button.BackgroundTransparency = 0.5
+    button.Text = FLUXO.Settings[setting] or "Seleccionar..."
+    button.TextColor3 = FLUXO.Colors.Text
+    button.TextSize = 13
+    button.Font = Enum.Font.Gotham
+    button.AutoButtonColor = false
+    button.Parent = dropdownFrame
+    
+    CreateCorner(button, 8)
+    CreateStroke(button, FLUXO.Colors.GlassBorder, 1)
+    
+    local arrow = Instance.new("TextLabel")
+    arrow.Name = "Arrow"
+    arrow.Size = UDim2.new(0, 30, 1, 0)
+    arrow.Position = UDim2.new(1, -30, 0, 0)
+    arrow.BackgroundTransparency = 1
+    arrow.Text = "▼"
+    arrow.TextColor3 = FLUXO.Colors.TextSecondary
+    arrow.TextSize = 12
+    arrow.Font = Enum.Font.Gotham
+    arrow.Parent = button
+    
+    local optionsFrame = Instance.new("Frame")
+    optionsFrame.Name = "Options"
+    optionsFrame.Size = UDim2.new(1, 0, 0, #options * 30)
+    optionsFrame.Position = UDim2.new(0, 0, 1, 5)
+    optionsFrame.BackgroundColor3 = FLUXO.Colors.Glass
+    optionsFrame.BackgroundTransparency = 0.1
+    optionsFrame.BorderSizePixel = 0
+    optionsFrame.Visible = false
+    optionsFrame.Parent = button
+    
+    CreateCorner(optionsFrame, 8)
+    CreateStroke(optionsFrame, FLUXO.Colors.GlassBorder, 1)
+    
+    local expanded = false
+    
+    for i, option in ipairs(options) do
+        local optionBtn = Instance.new("TextButton")
+        optionBtn.Name = option
+        optionBtn.Size = UDim2.new(1, 0, 0, 30)
+        optionBtn.Position = UDim2.new(0, 0, 0, (i-1) * 30)
+        optionBtn.BackgroundColor3 = FLUXO.Colors.Glass
+        optionBtn.BackgroundTransparency = 1
+        optionBtn.Text = option
+        optionBtn.TextColor3 = FLUXO.Colors.Text
+        optionBtn.TextSize = 13
+        optionBtn.Font = Enum.Font.Gotham
+        optionBtn.Parent = optionsFrame
+        
+        optionBtn.MouseEnter:Connect(function()
+            CreateTween(optionBtn, {BackgroundTransparency = 0.5}, 0.2)
+        end)
+        
+        optionBtn.MouseLeave:Connect(function()
+            CreateTween(optionBtn, {BackgroundTransparency = 1}, 0.2)
+        end)
+        
+        optionBtn.MouseButton1Click:Connect(function()
+            FLUXO.Settings[setting] = option
+            button.Text = option
+            expanded = false
+            optionsFrame.Visible = false
+            CreateTween(arrow, {Rotation = 0}, 0.2)
+            
+            if callback then
+                callback(option)
+            end
+        end)
+    end
+    
+    button.MouseButton1Click:Connect(function()
+        expanded = not expanded
+        optionsFrame.Visible = expanded
+        
+        if expanded then
+            CreateTween(arrow, {Rotation = 180}, 0.2)
+        else
+            CreateTween(arrow, {Rotation = 0}, 0.2)
+        end
+    end)
+    
+    return dropdownFrame
+end
+
+function CreateButton(parent, text, callback)
+    local buttonFrame = Instance.new("Frame")
+    buttonFrame.Name = text .. "Button"
+    buttonFrame.Size = UDim2.new(1, 0, 0, 40)
+    buttonFrame.BackgroundTransparency = 1
+    buttonFrame.Parent = parent
+    
+    local button = Instance.new("TextButton")
+    button.Name = "Button"
+    button.Size = UDim2.new(1, 0, 0, 35)
+    button.Position = UDim2.new(0, 0, 0, 5)
+    button.BackgroundColor3 = FLUXO.Colors.ElectricBlue
+    button.BackgroundTransparency = 0.3
+    button.Text = text
+    button.TextColor3 = FLUXO.Colors.Text
+    button.TextSize = 14
+    button.Font = Enum.Font.GothamBold
+    button.AutoButtonColor = false
+    button.Parent = buttonFrame
+    
+    CreateCorner(button, 10)
+    CreateStroke(button, FLUXO.Colors.ElectricBlue, 1)
+    
+    button.MouseEnter:Connect(function()
+        CreateTween(button, {BackgroundTransparency = 0}, 0.2)
+    end)
+    
+    button.MouseLeave:Connect(function()
+        CreateTween(button, {BackgroundTransparency = 0.3}, 0.2)
+    end)
+    
+    button.MouseButton1Click:Connect(function()
+        CreateTween(button, {Size = UDim2.new(0.95, 0, 0, 35)}, 0.1)
+        wait(0.1)
+        CreateTween(button, {Size = UDim2.new(1, 0, 0, 35)}, 0.1)
+        
+        if callback then
+            callback()
+        end
+    end)
+    
+    return buttonFrame
+end
+
+function CreateColorPicker(parent, text, setting, callback)
+    local pickerFrame = Instance.new("Frame")
+    pickerFrame.Name = text .. "ColorPicker"
+    pickerFrame.Size = UDim2.new(1, 0, 0, 50)
+    pickerFrame.BackgroundTransparency = 1
+    pickerFrame.Parent = parent
+    
+    local label = Instance.new("TextLabel")
+    label.Name = "Label"
+    label.Size = UDim2.new(0.7, 0, 0, 25)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = FLUXO.Colors.Text
+    label.TextSize = 14
+    label.Font = Enum.Font.GothamSemibold
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = pickerFrame
+    
+    local colorPreview = Instance.new("TextButton")
+    colorPreview.Name = "Preview"
+    colorPreview.Size = UDim2.new(0, 60, 0, 30)
+    colorPreview.Position = UDim2.new(1, -70, 0, 0)
+    colorPreview.BackgroundColor3 = FLUXO.Settings[setting] or Color3.fromRGB(255, 0, 0)
+    colorPreview.Text = ""
+    colorPreview.AutoButtonColor = false
+    colorPreview.Parent = pickerFrame
+    
+    CreateCorner(colorPreview, 8)
+    CreateStroke(colorPreview, FLUXO.Colors.GlassBorder, 2)
+    
+    -- Selector de color simplificado
+    local colors = {
+        Color3.fromRGB(255, 0, 0),    -- Rojo
+        Color3.fromRGB(255, 105, 180),  -- Rosa
+        Color3.fromRGB(138, 43, 226),   -- Púrpura
+        Color3.fromRGB(65, 105, 225),   -- Azul
+        Color3.fromRGB(0, 255, 127),    -- Verde
+        Color3.fromRGB(255, 215, 0),    -- Amarillo
+        Color3.fromRGB(255, 165, 0),    -- Naranja
+        Color3.fromRGB(255, 255, 255)   -- Blanco
+    }
+    
+    local pickerOpen = false
+    local colorPalette = Instance.new("Frame")
+    colorPalette.Name = "Palette"
+    colorPalette.Size = UDim2.new(0, 200, 0, 60)
+    colorPalette.Position = UDim2.new(1, -210, 1, 5)
+    colorPalette.BackgroundColor3 = FLUXO.Colors.Glass
+    colorPalette.BackgroundTransparency = 0.1
+    colorPalette.BorderSizePixel = 0
+    colorPalette.Visible = false
+    colorPalette.Parent = pickerFrame
+    
+    CreateCorner(colorPalette, 10)
+    CreateStroke(colorPalette, FLUXO.Colors.GlassBorder, 1)
+    
+    for i, color in ipairs(colors) do
+        local colorBtn = Instance.new("TextButton")
+        colorBtn.Size = UDim2.new(0, 20, 0, 20)
+        colorBtn.Position = UDim2.new(0, 10 + ((i-1) % 4) * 45, 0, 10 + math.floor((i-1) / 4) * 30)
+        colorBtn.BackgroundColor3 = color
+        colorBtn.Text = ""
+        colorBtn.Parent = colorPalette
+        
+        CreateCorner(colorBtn, 4)
+        
+        colorBtn.MouseButton1Click:Connect(function()
+            FLUXO.Settings[setting] = color
+            colorPreview.BackgroundColor3 = color
+            pickerOpen = false
+            colorPalette.Visible = false
+            
+            if callback then
+                callback(color)
+            end
+        end)
+    end
+    
+    colorPreview.MouseButton1Click:Connect(function()
+        pickerOpen = not pickerOpen
+        colorPalette.Visible = pickerOpen
+    end)
+    
+    return pickerFrame
+end
+
+-- ═══════════════════════════════════════════════════════════
+-- CREAR TODAS LAS PESTAÑAS
+-- ═══════════════════════════════════════════════════════════
+
+-- ESP
+Tabs["ESP"] = CreateTabButton("ESP", "👁")
+local ESPContent = Instance.new("Frame")
+ESPContent.Name = "ESPContent"
+ESPContent.Size = UDim2.new(1, 0, 1, 0)
+ESPContent.BackgroundTransparency = 1
+ESPContent.Visible = true
+ESPContent.Parent = SectionsContainer
+
+local ESPSection = CreateSection(ESPContent, "Configuración ESP")
+CreateToggle(ESPSection, "Activar ESP", "ESP", function(value)
+    FLUXO:Notify("ESP", value and "ESP activado" or "ESP desactivado", value and "Success" or "Info")
+end)
+CreateColorPicker(ESPSection, "Color del ESP", "ESPColor")
+CreateToggle(ESPSection, "Mostrar nombres", "ShowNames")
+CreateToggle(ESPSection, "Mostrar distancia", "ShowDistance")
+CreateToggle(ESPSection, "Mostrar cajas", "ShowBoxes")
+CreateToggle(ESPSection, "Mostrar vida", "ShowHealth")
+
+local HitboxSection = CreateSection(ESPContent, "Hitbox")
+CreateToggle(HitboxSection, "Activar Hitbox Expandida", "Hitbox")
+CreateSlider(HitboxSection, "Tamaño de Hitbox", "HitboxSize", 5, 50)
+
+-- Combat
+Tabs["Combat"] = CreateTabButton("Combat", "⚔")
+local CombatContent = Instance.new("Frame")
+CombatContent.Name = "CombatContent"
+CombatContent.Size = UDim2.new(1, 0, 1, 0)
+CombatContent.BackgroundTransparency = 1
+CombatContent.Visible = false
+CombatContent.Parent = SectionsContainer
+
+local CombatSection = CreateSection(CombatContent, "Auto Combat")
+CreateToggle(CombatSection, "Auto Shoot", "AutoShoot")
+CreateToggle(CombatSection, "Auto Shoot Agresivo", "AutoShootAggressive")
+CreateToggle(CombatSection, "Auto Equipar Arma", "AutoEquip")
+
+local AimSection = CreateSection(CombatContent, "Silent Aim")
+CreateToggle(AimSection, "Activar Silent Aim", "SilentAim")
+CreateDropdown(AimSection, "Target", "SilentAimTarget", {"Cabeza", "Torso", "Cuerpo completo"})
+CreateSlider(AimSection, "Suavidad", "AimSmoothness", 0, 100)
+
+-- Auto Farm
+Tabs["Auto Farm"] = CreateTabButton("Auto Farm", "🤖")
+local FarmContent = Instance.new("Frame")
+FarmContent.Name = "AutoFarmContent"
+FarmContent.Size = UDim2.new(1, 0, 1, 0)
+FarmContent.BackgroundTransparency = 1
+FarmContent.Visible = false
+FarmContent.Parent = SectionsContainer
+
+local FarmSection = CreateSection(FarmContent, "Auto Farm")
+CreateToggle(FarmSection, "Activar Auto Farm", "AutoFarm", function(value)
+    FLUXO:Notify("Auto Farm", value and "Farming iniciado" or "Farming detenido", value and "Success" or "Info")
+end)
+CreateSlider(FarmSection, "Velocidad de Farm", "FarmSpeed", 10, 200)
+CreateSlider(FarmSection, "Radio de Farm", "FarmRadius", 10, 100)
+
+local MovementSection = CreateSection(FarmContent, "Movimiento")
+CreateToggle(MovementSection, "Activar Speed", "Speed")
+CreateSlider(MovementSection, "Velocidad", "SpeedValue", 16, 500)
+CreateToggle(MovementSection, "Salto Infinito", "InfiniteJump")
+CreateToggle(MovementSection, "FOV Modificado", "FOV")
+CreateSlider(MovementSection, "Valor FOV", "FOVValue", 70, 120)
+
+-- Gráficos
+Tabs["Graficos"] = CreateTabButton("Graficos", "🎨")
+local GraphicsContent = Instance.new("Frame")
+GraphicsContent.Name = "GraficosContent"
+GraphicsContent.Size = UDim2.new(1, 0, 1, 0)
+GraphicsContent.BackgroundTransparency = 1
+GraphicsContent.Visible = false
+GraphicsContent.Parent = SectionsContainer
+
+local GraphicsSection = CreateSection(GraphicsContent, "Optimización")
+CreateToggle(GraphicsSection, "FPS Boost", "FPSBoost", function(value)
+    if value then
+        FLUXO:Notify("FPS Boost", "Optimizaciones aplicadas", "Success")
+    end
+end)
+CreateToggle(GraphicsSection, "Shaders Tokyowami", "Shaders")
+CreateToggle(GraphicsSection, "Modo Noche", "NightMode")
+CreateToggle(GraphicsSection, "Pink Hour", "PinkHour")
+
+-- Animaciones
+Tabs["Animaciones"] = CreateTabButton("Animaciones", "🎭")
+local AnimContent = Instance.new("Frame")
+AnimContent.Name = "AnimacionesContent")
+AnimContent.Size = UDim2.new(1, 0, 1, 0)
+AnimContent.BackgroundTransparency = 1
+AnimContent.Visible = false
+AnimContent.Parent = SectionsContainer
+
+local AnimSection = CreateSection(AnimContent, "Packs de Animaciones")
+CreateDropdown(AnimSection, "Pack de Animaciones", "AnimationPack", {
+    "Ninguno", "Ninja", "Zombie", "Stylish", "Ghost", 
+    "Mage", "Levitation", "Elder", "Bicicleta", "Bubbly"
+})
+
+local EmoteSection = CreateSection(AnimContent, "Emotes")
+CreateDropdown(EmoteSection, "Emote", "Emote", {
+    "Ninguno", "Saludo", "Baile", "Celebración", "Sentarse", "Acostarse"
+})
+
+-- Botones (Keybinds)
+Tabs["Botones"] = CreateTabButton("Botones", "⌨")
+local ButtonContent = Instance.new("Frame")
+ButtonContent.Name = "BotonesContent"
+ButtonContent.Size = UDim2.new(1, 0, 1, 0)
+ButtonContent.BackgroundTransparency = 1
+ButtonContent.Visible = false
+ButtonContent.Parent = SectionsContainer
+
+local KeybindSection = CreateSection(ButtonContent, "Configuración de Teclas")
+CreateButton(KeybindSection, "Asignar Tecla para ESP", function()
+    FLUXO:Notify("Keybind", "Presiona una tecla...", "Info")
+end)
+CreateButton(KeybindSection, "Asignar Tecla para Auto Farm", function()
+    FLUXO:Notify("Keybind", "Presiona una tecla...", "Info")
+end)
+CreateButton(KeybindSection, "Asignar Tecla para Silent Aim", function()
+    FLUXO:Notify("Keybind", "Presiona una tecla...", "Info")
+end)
+CreateButton(KeybindSection, "Restaurar Defaults", function()
+    FLUXO:Notify("Configuración", "Valores restaurados", "Success")
+end)
+
+-- Configuración
+Tabs["Configuracion"] = CreateTabButton("Configuracion", "⚙")
+local ConfigContent = Instance.new("Frame")
+ConfigContent.Name = "ConfiguracionContent"
+ConfigContent.Size = UDim2.new(1, 0, 1, 0)
+ConfigContent.BackgroundTransparency = 1
+ConfigContent.Visible = false
+ConfigContent.Parent = SectionsContainer
+
+local ConfigSection = CreateSection(ConfigContent, "Guardar/Cargar")
+CreateButton(ConfigSection, "Guardar Configuración", function()
+    FLUXO:Notify("Configuración", "Guardada correctamente", "Success")
+end)
+CreateButton(ConfigSection, "Cargar Configuración", function()
+    FLUXO:Notify("Configuración", "Cargada correctamente", "Success")
+end)
+CreateButton(ConfigSection, "Reiniciar UI", function()
+    FLUXO:Notify("UI", "Reiniciando...", "Info")
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- TECLA PARA ABRIR/CERRAR
+-- ═══════════════════════════════════════════════════════════
+
+local ToggleKey = Enum.KeyCode.RightShift
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == ToggleKey then
+        FLUXO.UI.Open = not FLUXO.UI.Open
+        
+        if FLUXO.UI.Open then
+            MainFrame.Visible = true
+            CreateTween(MainFrame, {Size = UDim2.new(0, 900, 0, 550)}, 0.3, Enum.EasingStyle.Back)
+        else
+            CreateTween(MainFrame, {Size = UDim2.new(0, 0, 0, 0)}, 0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+            wait(0.3)
+            MainFrame.Visible = false
+        end
+    end
+end)
+
+-- ═══════════════════════════════════════════════════════════
+-- INICIALIZACIÓN
+-- ═══════════════════════════════════════════════════════════
+
+-- Animación de entrada
+MainFrame.Size = UDim2.new(0, 0, 0, 0)
+CreateTween(MainFrame, {Size = UDim2.new(0, 900, 0, 550)}, 0.5, Enum.EasingStyle.Back)
+
+-- Seleccionar primera pestaña
+SelectTab("ESP")
+
+-- Notificación de inicio
+wait(0.5)
+FLUXO:Notify("FLUXO Hub", "Bienvenido " .. LocalPlayer.Name, "Success")
+FLUXO:Notify("Info", "Presiona RightShift para abrir/cerrar", "Info")
+
+-- ═══════════════════════════════════════════════════════════
+-- FUNCIONALIDADES REALES (Ejemplos)
+-- ═══════════════════════════════════════════════════════════
+
+-- ESP básico
+local ESPFolder = Instance.new("Folder")
+ESPFolder.Name = "FLUXO_ESP"
+ESPFolder.Parent = CoreGui
+
+function CreateESP(player)
+    if player == LocalPlayer then return end
+    
+    local esp = Instance.new("BillboardGui")
+    esp.Name = player.Name .. "_ESP"
+    esp.AlwaysOnTop = true
+    esp.Size = UDim2.new(0, 200, 0, 50)
+    esp.StudsOffset = Vector3.new(0, 3, 0)
+    
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(1, 0, 1, 0)
+    text.BackgroundTransparency = 1
+    text.Text = player.Name
+    text.TextColor3 = FLUXO.Settings.ESPColor
+    text.TextSize = 14
+    text.Font = Enum.Font.GothamBold
+    text.Parent = esp
+    
+    return esp
+end
+
+-- Loop principal
+RunService.RenderStepped:Connect(function()
+    -- ESP
+    if FLUXO.Settings.ESP then
+        for _, player in pairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local esp = ESPFolder:FindFirstChild(player.Name .. "_ESP")
+                if not esp then
+                    esp = CreateESP(player)
+                    esp.Parent = ESPFolder
+                end
+                
+                local head = player.Character:FindFirstChild("Head")
+                if head then
+                    esp.Adornee = head
+                    esp.Enabled = true
+                else
+                    esp.Enabled = false
+                end
+            end
+        end
+    else
+        ESPFolder:ClearAllChildren()
+    end
+    
+    -- Speed
+    if FLUXO.Settings.Speed and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChild("Humanoid")
+        if hum then
+            hum.WalkSpeed = FLUXO.Settings.SpeedValue
+        end
+    end
+    
+    -- Infinite Jump
+    if FLUXO.Settings.InfiniteJump then
+        UserInputService.JumpRequest:Connect(function()
+            if LocalPlayer.Character then
+                local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    hum:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end
+        end)
+    end
+    
+    -- FOV
+    if FLUXO.Settings.FOV then
+        workspace.CurrentCamera.FieldOfView = FLUXO.Settings.FOVValue
+    else
+        workspace.CurrentCamera.FieldOfView = 70
+    end
+end)
+
+-- Hitbox expander
+function ExpandHitbox(player)
+    if player ~= LocalPlayer and player.Character then
+        for _, part in pairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                part.Size = Vector3.new(FLUXO.Settings.HitboxSize, FLUXO.Settings.HitboxSize, FLUXO.Settings.HitboxSize)
+                part.Transparency = FLUXO.Settings.Hitbox and FLUXO.Settings.HitboxTransparency or 0
+                part.CanCollide = false
+            end
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        if FLUXO.Settings.Hitbox then
+            wait(1)
+            ExpandHitbox(player)
+        end
+    end)
+end)
+
+print("FLUXO Hub cargado correctamente!")

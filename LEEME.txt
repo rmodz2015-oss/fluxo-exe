@@ -1,0 +1,8 @@
+ReCut - generar el IPA (Mac con Xcode y Homebrew)
+1. Descomprime, abre Terminal en la carpeta y ejecuta:  bash build_ipa.sh
+2. Sale ReCut.ipa SIN FIRMAR. Para instalarlo en tu iPhone:
+   abre ReCut.xcodeproj, elige tu Team en Signing & Capabilities y dale Run,
+   o firma el IPA con tu propio Apple ID.
+El chat y "copiar estilo" necesitan API key de Anthropic (platform.claude.com, pago por uso).
+
+Codemagic: sube TODO el contenido de esta carpeta a la raíz de un repo de GitHub, añádelo en codemagic.io e inicia "ReCut IPA sin firmar".

@@ -1,0 +1,12 @@
+workflows:
+  recut-ipa:
+    name: ReCut IPA sin firmar
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Generar IPA
+        script: bash build_ipa.sh
+    artifacts:
+      - ReCut.ipa
